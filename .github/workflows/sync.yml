@@ -1,0 +1,53 @@
+name: Sync CHECKMATE MVPs
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: checkmate-mvp-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Copy latest tracked files from original repositories
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf -- "$tmp"' EXIT
+          mkdir -p "$tmp/snap"
+          printf '# Source revisions\n\n' > "$tmp/SYNC-SOURCES.md"
+          for pair in MVP1:checkmate-ut MVP2:checkmate-mvp2-ut MVP3:checkmate-mvp3-ut MVP4:checkmate-mvp4-ut; do
+            folder="${pair%%:*}"
+            repo="${pair#*:}"
+            git clone --depth 1 --branch main --single-branch "https://github.com/lynnemm5623/$repo.git" "$tmp/$folder"
+            mkdir -p "$tmp/snap/$folder"
+            git -C "$tmp/$folder" archive HEAD | tar -x -C "$tmp/snap/$folder"
+            sha="$(git -C "$tmp/$folder" rev-parse HEAD)"
+            printf -- '- %s: [%s](https://github.com/lynnemm5623/%s/commit/%s)\n' "$folder" "$sha" "$repo" "$sha" >> "$tmp/SYNC-SOURCES.md"
+          done
+          for folder in MVP1 MVP2 MVP3 MVP4; do
+            rm -rf -- "$folder"
+            mv "$tmp/snap/$folder" "$folder"
+          done
+          mv "$tmp/SYNC-SOURCES.md" SYNC-SOURCES.md
+          git add -f -A -- MVP1 MVP2 MVP3 MVP4 SYNC-SOURCES.md
+          if git diff --cached --quiet; then
+            echo "Already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Sync CHECKMATE MVP1-4"
+          git push origin HEAD:main
