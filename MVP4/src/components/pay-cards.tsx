@@ -54,9 +54,11 @@ function CheckStatusText() {
 const CheckIntro = () => <p className="text-sm text-muted-foreground">근로조건과 근무 기록을 점검해요.</p>
 
 export function CheckCard({ showStatus }: { showStatus?: boolean }) {
-  const { openCheck } = useStore()
+  const { state, checklist, openCheck } = useStore()
+  // 확인이 필요할 때만 테두리를 안내 문구와 같은 색으로 표시한다
+  const need = showStatus && checkProgress(checklist, state.finished) === "need"
   return (
-    <CardButton onClick={openCheck}>
+    <CardButton onClick={openCheck} className={need ? "border-attention-foreground" : undefined}>
       <LinkHeader icon={ClipboardCheck} title="급여 사전점검" />
       <CardContent>
         {showStatus ? <CheckStatusText /> : <CheckIntro />}
