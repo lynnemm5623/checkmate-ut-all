@@ -15,7 +15,7 @@ function Progress({
       {...props}
     >
       <ProgressPrimitive.Indicator
-        className={cn("bg-primary h-full w-full flex-1 transition-all duration-500", indicatorClassName)}
+        className={cn("bg-primary h-full w-full flex-1 transition-[transform,background-color] duration-extended ease-standard inert:delay-(--transition-duration-normal) motion-reduce:transition-none", indicatorClassName)}
         style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
       />
     </ProgressPrimitive.Root>

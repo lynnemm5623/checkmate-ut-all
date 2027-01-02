@@ -1,17 +1,19 @@
 import * as React from "react"
+import type { Via } from "@/components/screen-stack"
 import { EMPTY_SCHEDULE, shiftOf, sortDays, type Day, type Schedule, type Shift } from "@/data"
 
 export type Screen = "home" | "manage" | "regular" | "setup" | "confirm" | "done" | "calendar"
 
 interface AppState {
   stack: Screen[]
+  via: Via // 이번 이동의 전환 방식. null이면 스택 길이로 진입·복귀를 정한다
   draft: Schedule // 입력 중인 근무일정. 화면을 오가도 유지되고 새로고침하면 초기화
   saved: Schedule | null // 등록된 근무일정
   updated: boolean // 이미 등록된 근무일정을 수정해 저장했는지
-  focusDay: Day | null // 확인 화면에서 수정하러 온 요일
+  focusDay: Day | "days" | null // 확인 화면에서 수정하러 온 요일. "days"는 근무 요일 선택
 }
 
-const initial: AppState = { stack: ["home"], draft: EMPTY_SCHEDULE, saved: null, updated: false, focusDay: null }
+const initial: AppState = { stack: ["home"], via: null, draft: EMPTY_SCHEDULE, saved: null, updated: false, focusDay: null }
 
 export interface ToastData {
   msg: string
@@ -23,10 +25,10 @@ interface Store {
   screen: Screen
   go: (s: Screen) => void
   back: () => void
-  reset: (stack: Screen[]) => void
+  reset: (stack: Screen[], via?: Via) => void
   setDays: (days: Day[]) => void
   patchShift: (days: Day[], patch: Partial<Shift>) => void
-  editDay: (d: Day | null) => void
+  editDay: (d: Day | "days") => void
   editSaved: () => void
   save: () => void
   restoreDay: (d: Day, shift: Shift) => void
@@ -41,6 +43,7 @@ const pop = (s: AppState): AppState => ({
   ...s,
   // 완료 화면에서는 저장 전 단계로 돌아가지 않고 홈으로 간다
   stack: s.stack.at(-1) === "done" ? ["home"] : s.stack.length > 1 ? s.stack.slice(0, -1) : s.stack,
+  via: null,
   focusDay: null,
 })
 
@@ -80,9 +83,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       window.clearTimeout(timer.current)
       setToast(null)
     },
-    go: (sc) => setState((s) => ({ ...s, stack: [...s.stack, sc], focusDay: null })),
+    go: (sc) => setState((s) => ({ ...s, stack: [...s.stack, sc], via: null, focusDay: null })),
     back: () => setState(pop),
-    reset: (stack) => setState((s) => ({ ...s, stack, focusDay: null })),
+    reset: (stack, via = null) => setState((s) => ({ ...s, stack, via, focusDay: null })),
     setDays: (days) => setState((s) => ({ ...s, draft: { ...s.draft, days: sortDays(days) } })),
     patchShift: (days, patch) =>
       setState((s) => {
@@ -98,11 +101,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       })),
     // 확인 화면은 항상 설정 화면 다음에 오므로 한 단계 돌아가 수정한다
     editDay: (d) => setState((s) => ({ ...pop(s), focusDay: d })),
-    editSaved: () => setState((s) => ({ ...s, draft: s.saved ?? s.draft, stack: [...s.stack, "setup"] })),
-    save: () => setState((s) => ({ ...s, updated: !!s.saved, saved: s.draft, stack: [...s.stack, "done"] })),
+    editSaved: () => setState((s) => ({ ...s, draft: s.saved ?? s.draft, stack: [...s.stack, "setup"], via: null })),
+    save: () => setState((s) => ({ ...s, updated: !!s.saved, saved: s.draft, stack: [...s.stack, "done"], via: null })),
   }
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>
+}
+
+// 퇴장 중인 화면은 나가기 직전 상태로 고정한다 (전환 중에 내용이 바뀌는 것을 막는다)
+export function FreezeStore({ frozen, children }: { frozen: boolean; children: React.ReactNode }) {
+  const store = useStore()
+  const last = React.useRef(store)
+  if (!frozen) last.current = store
+  return <Ctx.Provider value={last.current}>{children}</Ctx.Provider>
 }
 
 export function useStore() {

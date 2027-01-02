@@ -1,5 +1,6 @@
 import { AlertCircle } from "lucide-react"
 import { TimeButton } from "@/components/time-sheet"
+import { cn } from "@/lib/utils"
 import type { Shift } from "@/data"
 
 // 시작·종료 시각 + 자정 넘김 체크. 요일별 카드와 일괄 적용 시트에서 함께 쓴다
@@ -28,12 +29,23 @@ export function ShiftFields({
         </p>
       )}
       <label className="flex min-h-11 items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="size-4 accent-neutral-900"
-          checked={shift.overnight}
-          onChange={(e) => onChange({ overnight: e.target.checked })}
-        />
+        <span className="relative flex size-4">
+          <input
+            type="checkbox"
+            className="size-4 accent-neutral-900"
+            checked={shift.overnight}
+            onChange={(e) => onChange({ overnight: e.target.checked })}
+          />
+          {/* 체크 표시 Fade: 기본 체크박스 모양을 유지하려고 빈 체크박스를 덮었다가 걷어낸다 (장식용) */}
+          <input
+            type="checkbox"
+            checked={false}
+            readOnly
+            aria-hidden
+            tabIndex={-1}
+            className={cn("pointer-events-none absolute inset-0 size-4 transition-opacity duration-fast ease-standard", shift.overnight && "opacity-0")}
+          />
+        </span>
         다음 날까지 근무
       </label>
     </div>

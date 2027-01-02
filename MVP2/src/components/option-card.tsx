@@ -4,7 +4,7 @@ export function OptionCard({ icon: Icon, title, desc, onClick }: { icon: LucideI
   return (
     <button
       onClick={onClick}
-      className="flex w-full items-center gap-4 rounded-xl border bg-card p-5 text-left shadow-xs transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
+      className="flex w-full items-center gap-4 rounded-xl border bg-card p-5 text-left shadow-xs transition-colors duration-fast ease-standard outline-none hover:bg-muted active:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-muted">
         <Icon className="size-5" />

@@ -62,7 +62,7 @@ export function CalendarScreen() {
               >
                 <span
                   className={cn(
-                    "flex size-8 items-center justify-center rounded-full text-sm",
+                    "flex size-8 items-center justify-center rounded-full text-sm transition-colors duration-fast ease-standard",
                     today && "border border-neutral-400 font-semibold",
                     on && "border-0 bg-primary font-semibold text-primary-foreground"
                   )}

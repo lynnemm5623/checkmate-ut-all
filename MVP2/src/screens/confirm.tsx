@@ -7,7 +7,7 @@ export function ConfirmScreen() {
   const { state, back, editDay, save } = useStore()
   const s = state.draft
   const rows = [
-    { key: "days", label: "근무 요일", value: `매주 ${s.days.join(" · ")}`, sub: "", onEdit: () => editDay(null) },
+    { key: "days", label: "근무 요일", value: `매주 ${s.days.join(" · ")}`, sub: "", onEdit: () => editDay("days") },
     ...s.days.map((d) => ({
       key: d as string,
       label: `${d}요일`,

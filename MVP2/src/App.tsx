@@ -1,6 +1,7 @@
 import type { JSX } from "react"
 import { PhoneFrame, Toast } from "@/components/shell"
-import { StoreProvider, useStore, type Screen } from "@/store"
+import { ScreenStack } from "@/components/screen-stack"
+import { FreezeStore, StoreProvider, useStore, type Screen } from "@/store"
 import { HomeScreen } from "@/screens/home"
 import { ManageScreen } from "@/screens/manage"
 import { RegularScreen } from "@/screens/regular"
@@ -20,13 +21,20 @@ const SCREENS: Record<Screen, () => JSX.Element> = {
 }
 
 function Router() {
-  const { screen, state, toastData, dismissToast } = useStore()
-  const Current = SCREENS[screen]
+  const { state, toastData, dismissToast } = useStore()
   return (
     <>
-      <div key={screen + state.stack.length} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 duration-200">
-        <Current />
-      </div>
+      <ScreenStack stack={state.stack} via={state.via}>
+        {(screen, leaving) => {
+          const Current = SCREENS[screen]
+          return (
+            <FreezeStore frozen={leaving}>
+              {/* 등록하면 홈을 새로 그려 맨 위부터 보여 준다 */}
+              <Current key={screen === "home" ? String(!!state.saved) : screen} />
+            </FreezeStore>
+          )
+        }}
+      </ScreenStack>
       <Toast data={toastData} onDismiss={dismissToast} />
     </>
   )

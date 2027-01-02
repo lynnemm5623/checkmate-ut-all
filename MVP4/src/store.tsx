@@ -1,5 +1,6 @@
 import * as React from "react"
 import { INITIAL_RECORDS, buildChecklist, isCheckDone, manualBase, matchesScenario, type CheckId, type CheckItem, type Shift, type TimeChoice, type WorkRecord } from "@/data"
+import type { Via } from "@/components/screen-stack"
 
 export type Screen = "home" | "salary" | "pay" | "check" | "item" | "edit"
 
@@ -12,13 +13,14 @@ export const draftOf = (s: AppState, r: WorkRecord): Draft => s.drafts[r.key] ??
 
 interface AppState {
   stack: Screen[]
+  via: Via // 마지막 이동의 전환 방식. null이면 스택 길이로 정한다
   records: WorkRecord[] // 새로고침하면 초기 상태로 돌아간다
   item: CheckId
   finished: boolean // 점검 마치기를 누른 적이 있음
   drafts: Record<string, Draft> // 화면을 나갔다 와도 유지
 }
 
-const initial: AppState = { stack: ["home"], records: INITIAL_RECORDS, item: "attendance", finished: false, drafts: {} }
+const initial: AppState = { stack: ["home"], via: null, records: INITIAL_RECORDS, item: "attendance", finished: false, drafts: {} }
 
 // 확인 필요 항목을 위에 두고, 해결된 뒤에도 순서를 바꾸지 않는다
 const ORDER = buildChecklist(INITIAL_RECORDS)
@@ -53,8 +55,8 @@ interface Store {
 
 const Ctx = React.createContext<Store | null>(null)
 
-const pop = (s: AppState): AppState => (s.stack.length > 1 ? { ...s, stack: s.stack.slice(0, -1) } : s)
-const push = (screen: Screen) => (s: AppState): AppState => ({ ...s, stack: [...s.stack, screen] })
+const pop = (s: AppState): AppState => (s.stack.length > 1 ? { ...s, stack: s.stack.slice(0, -1), via: null } : s)
+const push = (screen: Screen) => (s: AppState): AppState => ({ ...s, stack: [...s.stack, screen], via: null })
 const toCheck = (stack: Screen[]) => stack.slice(0, stack.indexOf("check") + 1)
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
@@ -118,11 +120,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     checklist,
     checkDone,
     back: () => setState(pop),
-    goHome: () => setState((s) => ({ ...s, stack: ["home"] })),
-    openSalary: () => setState((s) => ({ ...s, stack: ["home", "salary"] })),
+    goHome: () => setState((s) => ({ ...s, stack: ["home"], via: "tab" })),
+    openSalary: () => setState((s) => ({ ...s, stack: ["home", "salary"], via: "tab" })),
     openPay: () => setState(push("pay")),
     openCheck: () => setState(push("check")),
-    finishCheck: () => setState((s) => ({ ...s, finished: true, stack: toCheck(s.stack).slice(0, -1) })),
+    finishCheck: () => setState((s) => ({ ...s, finished: true, stack: toCheck(s.stack).slice(0, -1), via: null })),
     openItem: (item) => setState((s) => push("item")({ ...s, item })),
     openEdit: () => setState(push("edit")),
     pickTime: (r, choice) => setState((s) => ({ ...s, drafts: { ...s.drafts, [r.key]: { ...draftOf(s, r), choice } } })),
@@ -139,6 +141,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           drafts,
           records: s.records.map((r) => (r.key === key ? { ...r, ...shift, status: "confirmed", choice } : r)),
           stack: toCheck(s.stack),
+          via: null,
         }
       })
       toast("근무 기록을 저장했어요.")
@@ -152,6 +155,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>
+}
+
+// 퇴장 중이거나 가려진 화면은 마지막으로 보이던 상태로 고정한다.
+// 전환 중에 내용이 바뀌지 않고, 가려진 동안 바뀐 상태는 그 화면으로 돌아올 때 모션과 함께 반영된다
+export function FreezeStore({ frozen, children }: { frozen: boolean; children: React.ReactNode }) {
+  const store = useStore()
+  const last = React.useRef(store)
+  if (!frozen) last.current = store
+  return <Ctx.Provider value={last.current}>{children}</Ctx.Provider>
 }
 
 export function useStore() {

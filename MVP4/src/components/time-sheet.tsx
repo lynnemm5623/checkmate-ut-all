@@ -46,6 +46,29 @@ function Seg({ segment, report }: { segment: Segment; report: (type: string, emp
   )
 }
 
+// 휴대폰 키보드가 화면 아래를 가린 높이. 바텀시트를 그만큼 올려 입력칸과 확인 버튼이 가려지지 않게 한다
+function useKeyboardInset(active: boolean) {
+  const [box, setBox] = React.useState({ inset: 0, height: 0 })
+  React.useEffect(() => {
+    const vv = window.visualViewport
+    if (!active || !vv) return
+    const update = () => {
+      const inset = Math.round(window.innerHeight - vv.height - vv.offsetTop)
+      // 주소창 변화나 확대는 무시하고, 키보드만큼 크게 줄었을 때만 반응한다
+      setBox(inset > 120 && vv.scale === 1 ? { inset, height: Math.round(vv.height) } : { inset: 0, height: 0 })
+    }
+    update()
+    vv.addEventListener("resize", update)
+    vv.addEventListener("scroll", update)
+    return () => {
+      vv.removeEventListener("resize", update)
+      vv.removeEventListener("scroll", update)
+      setBox({ inset: 0, height: 0 })
+    }
+  }, [active])
+  return box
+}
+
 function Editor({ label, value, onConfirm }: { label: string; value: string; onConfirm: (v: string) => void }) {
   const [time, setTime] = React.useState(() => parse(value) ?? DEFAULT_TIME)
   const [empties, setEmpties] = React.useState<string[]>([])
@@ -72,7 +95,7 @@ function Editor({ label, value, onConfirm }: { label: string; value: string; onC
         >
           <DateInput
             className={cn(
-              "flex h-14 w-full items-center justify-center rounded-md border border-input text-2xl font-semibold whitespace-nowrap shadow-xs transition-[color,box-shadow]",
+              "flex h-14 w-full items-center justify-center rounded-md border border-input text-2xl font-semibold whitespace-nowrap shadow-xs transition-[color,border-color,box-shadow] duration-fast ease-standard",
               "data-[focus-within]:border-ring data-[focus-within]:ring-[3px] data-[focus-within]:ring-ring/50",
               "data-[invalid]:border-destructive"
             )}
@@ -123,6 +146,7 @@ export function TimeButton({
   const frame = React.useContext(FrameContext)
   const { dismissToast } = useStore()
   const [open, setOpen] = React.useState(false)
+  const keyboard = useKeyboardInset(open)
   const id = React.useId()
   return (
     <div className="space-y-1.5">
@@ -135,7 +159,7 @@ export function TimeButton({
         }}
         aria-label={`${target} ${label} ${value || "미입력"}`}
         className={cn(
-          "flex h-11 w-full items-center justify-between rounded-md border border-input bg-background px-3 text-base tabular-nums shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          "flex h-11 w-full items-center justify-between rounded-md border border-input bg-background px-3 text-base tabular-nums shadow-xs transition-[color,border-color,box-shadow] duration-fast ease-standard outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
           !value && "text-muted-foreground/70",
           invalid && "border-destructive"
         )}
@@ -147,11 +171,13 @@ export function TimeButton({
         {/* 열리자마자 휴대폰 키보드가 올라오지 않도록 입력칸 자동 포커스를 막는다 */}
         <SheetContent
           container={frame}
+          style={keyboard.inset ? { bottom: keyboard.inset, maxHeight: keyboard.height - 8 } : undefined}
           onOpenAutoFocus={(e) => {
             e.preventDefault()
-            ;(e.currentTarget as HTMLElement).focus()
+            // 시트가 아직 화면 아래에 있을 때라, 스크롤을 막지 않으면 브라우저가 화면 전체를 밀어 올려 등장 모션이 깨진다
+            ;(e.currentTarget as HTMLElement).focus({ preventScroll: true })
           }}
-          className="outline-none"
+          className="transition-[bottom] outline-none motion-reduce:transition-none"
         >
           <SheetHeader className="pr-12">
             <SheetTitle>{label} 선택</SheetTitle>

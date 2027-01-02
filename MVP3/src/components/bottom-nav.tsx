@@ -7,7 +7,7 @@ export function BottomNav({ active }: { active: "홈" | "급여" }) {
   const items = [
     { icon: Home, label: "홈", onClick: goHome },
     { icon: ClipboardList, label: "근무", onClick: soon },
-    { icon: Wallet, label: "급여", onClick: openPay },
+    { icon: Wallet, label: "급여", onClick: () => openPay("tab") },
     { icon: User, label: "마이페이지", onClick: soon },
   ]
   return (

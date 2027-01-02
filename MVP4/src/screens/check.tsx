@@ -32,11 +32,11 @@ export function CheckScreen() {
             <Progress
               value={(passed / total) * 100}
               aria-label="점검 현황"
-              className={checkDone ? "mt-2 bg-success/15" : "mt-2"}
+              className={checkDone ? "status-colors mt-2 bg-success/15" : "status-colors mt-2"}
               indicatorClassName={checkDone ? "bg-success" : undefined}
             />
-            <p aria-live="polite" className={`mt-3 flex items-center gap-1 text-sm font-medium ${checkDone ? "text-success" : "text-attention-foreground"}`}>
-              {checkDone ? <CheckCircle2 className="size-4" /> : <AlertCircle className="size-4" />}
+            <p aria-live="polite" className={`status-colors mt-3 flex items-center gap-1 text-sm font-medium ${checkDone ? "text-success" : "text-attention-foreground"}`}>
+              {checkDone ? <CheckCircle2 className="size-4 animate-in fade-in-0 zoom-in-85 fill-mode-backwards duration-slow ease-enter [--tw-animation-delay:var(--transition-duration-normal)]" /> : <AlertCircle className="size-4" />}
               {checkDone ? "확인이 필요한 항목을 모두 점검했어요." : `확인 필요 ${need}개`}
             </p>
             {checkDone && isEditReflected(state.records) && (

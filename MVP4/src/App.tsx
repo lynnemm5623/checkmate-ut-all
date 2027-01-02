@@ -1,6 +1,7 @@
 import type { JSX } from "react"
 import { PhoneFrame, Toast } from "@/components/shell"
-import { StoreProvider, useStore, type Screen } from "@/store"
+import { ScreenStack } from "@/components/screen-stack"
+import { FreezeStore, StoreProvider, useStore, type Screen } from "@/store"
 import { HomeScreen } from "@/screens/home"
 import { SalaryScreen } from "@/screens/salary"
 import { PayScreen } from "@/screens/pay"
@@ -18,13 +19,19 @@ const SCREENS: Record<Screen, () => JSX.Element> = {
 }
 
 function Router() {
-  const { screen, checkDone, toastData, dismissToast } = useStore()
-  const Current = SCREENS[screen]
+  const { state, screen, checkDone, toastData, dismissToast } = useStore()
   return (
     <>
-      <div key={screen} className="flex min-h-0 flex-1 flex-col animate-in fade-in-0 duration-200">
-        <Current />
-      </div>
+      <ScreenStack stack={state.stack} via={state.via}>
+        {(name, covered) => {
+          const Current = SCREENS[name]
+          return (
+            <FreezeStore frozen={covered}>
+              <Current />
+            </FreezeStore>
+          )
+        }}
+      </ScreenStack>
       <Toast data={toastData} onDismiss={dismissToast} low={screen === "check" && !checkDone} />
     </>
   )

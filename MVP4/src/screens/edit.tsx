@@ -1,9 +1,11 @@
 import * as React from "react"
+import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { Button } from "@/components/ui/button"
 import { CardContent, Card } from "@/components/ui/card"
 import { AppBar, Body, BottomBar } from "@/components/shell"
 import { ShiftFields } from "@/components/shift-fields"
 import { draftOf, useStore } from "@/store"
+import { durationMs, easing } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 import { dateText, hoursText, paidMinutes, shiftText, validateRecord, type Shift, type TimeChoice } from "@/data"
 
@@ -26,7 +28,7 @@ function Option({
   return (
     <Card
       className={cn(
-        "gap-0 py-0 transition-colors has-[input[type=radio]:focus-visible]:ring-[3px] has-[input[type=radio]:focus-visible]:ring-ring/50",
+        "gap-0 py-0 transition-colors duration-fast ease-standard has-[input[type=radio]:focus-visible]:ring-[3px] has-[input[type=radio]:focus-visible]:ring-ring/50",
         checked && "border-foreground"
       )}
     >
@@ -39,9 +41,9 @@ function Option({
         </span>
         <span
           aria-hidden
-          className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border", checked ? "border-foreground" : "border-neutral-400")}
+          className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors duration-fast ease-standard", checked ? "border-foreground" : "border-neutral-400")}
         >
-          {checked && <span className="size-2.5 rounded-full bg-foreground" />}
+          <span className={cn("size-2.5 rounded-full bg-foreground transition-opacity duration-fast ease-standard", !checked && "opacity-0")} />
         </span>
       </label>
       {children}
@@ -56,6 +58,7 @@ export function EditScreen() {
   const invalid = validateRecord(shift, record.breakMin)
   const error = shift.start && shift.end ? invalid : null
   const selected = choice === "manual" ? (invalid ? null : shift) : choice && record[choice]
+  const reduced = useReducedMotion()
   const option = (id: TimeChoice) => ({ checked: choice === id, onSelect: () => pickTime(record, id) })
 
   return (
@@ -72,27 +75,37 @@ export function EditScreen() {
           <Option title="예정 근무시간" time={record.planned} source="등록된 근무일정" {...option("planned")} />
           {record.detected && <Option title="자동 감지된 출퇴근시간" time={record.detected} source="위치 기반 출퇴근 기록" {...option("detected")} />}
           <Option title="직접 입력하기" {...option("manual")}>
-            {choice === "manual" && (
-              <CardContent className="pb-4">
-                {/* 직접 입력해 확정한 기록을 다시 열 때는 저장한 시간이 나오므로 표시하지 않는다 */}
-                {record.choice !== "manual" && (
-                  <p className="mb-4 text-sm text-muted-foreground">
-                    {record.detected ? "자동으로 기록된 출퇴근시간을 불러왔어요." : "예정된 근무시간을 불러왔어요."}
-                  </p>
-                )}
-                <ShiftFields target={dateText(record.date)} shift={shift} error={error} onChange={(p) => patchDraft(record, p)} />
-                <dl className="mt-2 space-y-2.5 border-t pt-4 text-sm" aria-live="polite">
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-muted-foreground">휴게시간</dt>
-                    <dd className="font-medium">{record.breakMin === null ? "미등록" : hoursText(record.breakMin)}</dd>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-4">
-                    <dt className="text-muted-foreground">총 근무시간 (휴게시간 제외)</dt>
-                    <dd className="text-base font-semibold tabular-nums">{invalid ? "-" : hoursText(paidMinutes(shift, record.breakMin))}</dd>
-                  </div>
-                </dl>
-              </CardContent>
-            )}
+            <AnimatePresence initial={false}>
+              {choice === "manual" && (
+                <motion.div
+                  className="overflow-hidden"
+                  initial={{ height: reduced ? "auto" : 0, opacity: 0 }}
+                  animate={{ height: "auto", opacity: 1 }}
+                  exit={{ height: reduced ? "auto" : 0, opacity: 0 }}
+                  transition={{ duration: durationMs("normal") / 1000, ease: easing("standard") }}
+                >
+                  <CardContent className="pb-4">
+                    {/* 직접 입력해 확정한 기록을 다시 열 때는 저장한 시간이 나오므로 표시하지 않는다 */}
+                    {record.choice !== "manual" && (
+                      <p className="mb-4 text-sm text-muted-foreground">
+                        {record.detected ? "자동으로 기록된 출퇴근시간을 불러왔어요." : "예정된 근무시간을 불러왔어요."}
+                      </p>
+                    )}
+                    <ShiftFields target={dateText(record.date)} shift={shift} error={error} onChange={(p) => patchDraft(record, p)} />
+                    <dl className="mt-2 space-y-2.5 border-t pt-4 text-sm" aria-live="polite">
+                      <div className="flex justify-between gap-4">
+                        <dt className="text-muted-foreground">휴게시간</dt>
+                        <dd className="font-medium">{record.breakMin === null ? "미등록" : hoursText(record.breakMin)}</dd>
+                      </div>
+                      <div className="flex items-baseline justify-between gap-4">
+                        <dt className="text-muted-foreground">총 근무시간 (휴게시간 제외)</dt>
+                        <dd className="text-base font-semibold tabular-nums">{invalid ? "-" : hoursText(paidMinutes(shift, record.breakMin))}</dd>
+                      </div>
+                    </dl>
+                  </CardContent>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </Option>
         </div>
       </Body>

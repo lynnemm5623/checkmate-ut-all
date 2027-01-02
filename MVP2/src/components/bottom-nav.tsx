@@ -5,8 +5,8 @@ export function BottomNav({ active }: { active: "홈" | "근무" }) {
   const { reset, toast } = useStore()
   const soon = () => toast("지금은 사용할 수 없는 메뉴예요.")
   const items = [
-    { icon: Home, label: "홈", onClick: () => reset(["home"]) },
-    { icon: ClipboardList, label: "근무", onClick: () => reset(["home", "manage"]) },
+    { icon: Home, label: "홈", onClick: () => reset(["home"], "tab") },
+    { icon: ClipboardList, label: "근무", onClick: () => reset(["home", "manage"], "tab") },
     { icon: Wallet, label: "급여", onClick: soon },
     { icon: User, label: "마이페이지", onClick: soon },
   ]

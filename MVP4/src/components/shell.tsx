@@ -46,7 +46,7 @@ export function AppBar({ title, onBack, right }: { title?: string; onBack?: () =
         <button
           onClick={onBack}
           aria-label="뒤로가기"
-          className="absolute left-1 flex size-11 items-center justify-center rounded-full hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring outline-none"
+          className="absolute left-1 flex size-11 items-center justify-center rounded-full press hover:bg-muted active:bg-muted focus-visible:ring-2 focus-visible:ring-ring outline-none"
         >
           <ChevronLeft className="size-6" />
         </button>
@@ -71,7 +71,7 @@ export function Toast({ data, onDismiss, low }: { data: ToastData | null; onDism
     <div
       aria-live="polite"
       className={cn(
-        "pointer-events-none absolute inset-x-5 z-[60] flex justify-center transition-[opacity,translate] duration-300",
+        "pointer-events-none absolute inset-x-5 z-[60] flex justify-center transition-[opacity,translate] duration-slow motion-reduce:translate-none",
         low ? "bottom-5" : "bottom-28",
         data ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
       )}

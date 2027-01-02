@@ -5,25 +5,31 @@ import { Card, CardContent } from "@/components/ui/card"
 import { AppBar, Body } from "@/components/shell"
 import { BottomNav } from "@/components/bottom-nav"
 import { PeriodSheet } from "@/components/period-sheet"
+import { durationMs, easing } from "@/lib/motion"
 import { useStore } from "@/store"
 import { calcPay, fullDate, hoursText, won, type PayItem, type Period } from "@/data"
 
 // 이번 달 결과로 시작하고, 기간을 바꾸면 모든 금액이 함께 갱신된다
 export function PayScreen() {
-  const { state, back, payScroll } = useStore()
+  const { state, back } = useStore()
   const ref = React.useRef<HTMLElement>(null)
+  const resultRef = React.useRef<HTMLDivElement>(null)
   const { period } = state
 
-  React.useLayoutEffect(() => {
-    if (ref.current) ref.current.scrollTop = payScroll.current
-  }, [payScroll])
-
-  // 기간을 바꾸면 총액부터 보이도록 맨 위로
+  // 기간을 바꾸면 총액부터 보이도록 맨 위로. 금액은 즉시 바뀌고, 시트가 내려간 뒤에 보이도록 Fade는 그만큼 기다린다
   const shown = React.useRef(period)
-  React.useEffect(() => {
-    if (shown.current === period) return
+  React.useLayoutEffect(() => {
+    const prev = shown.current
+    if (prev === period) return
     shown.current = period
     ref.current?.scrollTo({ top: 0 })
+    if (+prev.from === +period.from && +prev.to === +period.to) return
+    resultRef.current?.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: durationMs("status"),
+      delay: durationMs("normal"),
+      easing: `cubic-bezier(${easing("standard")})`,
+      fill: "backwards",
+    })
   }, [period])
 
   return (
@@ -31,7 +37,9 @@ export function PayScreen() {
       <AppBar title="예상 급여" onBack={back} />
       <Body ref={ref} className="bg-neutral-50 pt-4">
         <PeriodCard period={period} />
-        <Result period={period} />
+        <div ref={resultRef}>
+          <Result period={period} />
+        </div>
       </Body>
       <BottomNav active="급여" />
       <PeriodSheet />
@@ -96,7 +104,7 @@ function Result({ period }: { period: Period }) {
 }
 
 function Group({ title, total, items }: { title: string; total?: number; items: PayItem[] }) {
-  const { openDetail, payScroll } = useStore()
+  const { openDetail } = useStore()
   return (
     <section>
       <div className="mb-2 flex items-baseline justify-between px-1">
@@ -109,11 +117,8 @@ function Group({ title, total, items }: { title: string; total?: number; items: 
           return (
             <button
               key={i.key}
-              onClick={(e) => {
-                payScroll.current = e.currentTarget.closest("main")?.scrollTop ?? 0
-                openDetail(i.key)
-              }}
-              className="flex min-h-16 w-full items-center gap-2 py-3 pr-3 pl-5 text-left outline-none hover:bg-accent focus-visible:bg-accent"
+              onClick={() => openDetail(i.key)}
+              className="flex min-h-16 w-full items-center gap-2 py-3 pr-3 pl-5 text-left transition-colors duration-fast ease-standard outline-none hover:bg-accent active:bg-accent focus-visible:bg-accent"
             >
               <span className="flex-1">
                 <span className="block text-[15px] font-medium">{i.name}</span>

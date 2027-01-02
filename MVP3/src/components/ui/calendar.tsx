@@ -18,14 +18,14 @@ function Calendar({ className, classNames, ...props }: React.ComponentProps<type
         caption_label: "text-base font-bold",
         nav: "absolute inset-x-0 top-0 z-10 flex h-11 items-center justify-between pointer-events-none",
         button_previous:
-          "pointer-events-auto flex size-11 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-disabled:pointer-events-none aria-disabled:opacity-25",
+          "press relative pointer-events-auto flex size-11 items-center justify-center rounded-md outline-none active:bg-accent hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-disabled:pointer-events-none aria-disabled:opacity-25",
         button_next:
-          "pointer-events-auto flex size-11 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-disabled:pointer-events-none aria-disabled:opacity-25",
+          "press relative pointer-events-auto flex size-11 items-center justify-center rounded-md outline-none active:bg-accent hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-disabled:pointer-events-none aria-disabled:opacity-25",
         month_grid: "w-full table-fixed border-collapse",
         weekday: "py-1.5 text-xs font-normal text-muted-foreground",
-        day: "p-0 py-0.5 text-center",
+        day: "p-0 py-0.5 text-center transition-colors duration-fast ease-standard",
         day_button:
-          "relative inline-flex h-10 w-full items-center justify-center rounded-md text-sm tabular-nums outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none",
+          "relative inline-flex h-10 w-full items-center justify-center rounded-md text-sm tabular-nums transition-colors duration-fast ease-standard outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none",
         today: "[&>button]:font-bold [&>button]:underline [&>button]:underline-offset-4",
         disabled: "text-neutral-300",
         range_start:

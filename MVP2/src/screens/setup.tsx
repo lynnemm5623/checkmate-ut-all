@@ -29,7 +29,8 @@ export function SetupScreen() {
 
   // 확인 화면에서 특정 요일을 수정하러 왔으면 그 카드로 이동
   React.useEffect(() => {
-    if (focusDay) cards.current[focusDay]?.scrollIntoView({ block: "center" })
+    if (focusDay === "days") top.current?.scrollIntoView({ block: "start" })
+    else if (focusDay) cards.current[focusDay]?.scrollIntoView({ block: "center" })
   }, [focusDay])
 
   // 실행 취소를 기다리는 요일. 화면을 떠나면 토스트도 닫는다
@@ -69,12 +70,15 @@ export function SetupScreen() {
     if (!draft.days.length) return top.current?.scrollIntoView({ block: "start" })
     const bad = draft.days.find((d) => validateShift(shiftOf(draft, d)))
     if (bad) return cards.current[bad]?.scrollIntoView({ block: "center", behavior: "smooth" })
+    // 확인 화면 아래에 이 화면이 남아 있으므로, 떠날 때의 정리를 직접 한다
+    setSubmitted(false)
+    dismissToast()
     go("confirm")
   }
 
   return (
     <>
-      <AppBar title="근무 요일 및 시간 설정" onBack={back} />
+      <AppBar title="근무 요일 및 시간 설정" onBack={() => { dismissToast(); back() }} />
       <Body className="pt-1 pb-3">
         <div ref={top}>
           <h2 className="text-xl font-bold">근무 요일</h2>
@@ -112,7 +116,7 @@ export function SetupScreen() {
                       type="button"
                       onClick={() => changeDays(draft.days.filter((x) => x !== d))}
                       aria-label={`${d}요일 삭제`}
-                      className="-mr-3 flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                      className="press relative -mr-3 flex size-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <X className="size-4" />
                     </button>
@@ -163,7 +167,15 @@ function BulkApply({ days, onApply }: { days: Day[]; onApply: (days: Day[], shif
         <Copy /> 시간 일괄 적용
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent container={frame}>
+        {/* 첫 요일 버튼에 자동 포커스가 가면 브라우저가 화면 전체를 밀어 올려 등장 모션이 깨진다. 시트 자체에 스크롤 없이 포커스한다 */}
+        <SheetContent
+          container={frame}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault()
+            ;(e.currentTarget as HTMLElement).focus({ preventScroll: true })
+          }}
+          className="outline-none"
+        >
           <SheetHeader className="pr-12">
             <SheetTitle>시간 일괄 적용</SheetTitle>
             <SheetDescription>선택한 요일의 근무시간이 아래 시간으로 바뀌어요.</SheetDescription>
