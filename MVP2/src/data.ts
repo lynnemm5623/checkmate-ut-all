@@ -54,6 +54,22 @@ export function validateShift(s: Shift): string | null {
 
 export const weekMinutes = (s: Schedule) => s.days.reduce((n, d) => n + shiftMinutes(shiftOf(s, d)), 0)
 
+// Useberry UT 판별용 기준 근무일정. 화면에는 쓰지 않는다 (참가자에게 정답을 노출하지 않음)
+const UT_TARGET: Partial<Record<Day, Shift>> = {
+  월: { start: "15:00", end: "20:00", overnight: false },
+  화: { start: "15:00", end: "20:00", overnight: false },
+  목: { start: "16:00", end: "21:00", overnight: false },
+}
+
+// 모든 요일이 기준과 같은지. 선택하지 않은 요일에 남아 있는 시간은 등록된 것이 아니므로 보지 않는다
+export const matchesTarget = (s: Schedule) =>
+  WEEKDAYS.every((d) => {
+    const want = UT_TARGET[d]
+    if (!want || !s.days.includes(d)) return !want && !s.days.includes(d)
+    const got = shiftOf(s, d)
+    return got.start === want.start && got.end === want.end && got.overnight === want.overnight
+  })
+
 export const formatShift = (s: Shift) => `${s.start} ~ ${s.overnight ? "다음 날 " : ""}${s.end}`
 
 export const hoursText = (min: number) => {

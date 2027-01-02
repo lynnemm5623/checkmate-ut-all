@@ -1,6 +1,6 @@
 import * as React from "react"
 import type { Via } from "@/components/screen-stack"
-import { EMPTY_SCHEDULE, shiftOf, sortDays, type Day, type Schedule, type Shift } from "@/data"
+import { EMPTY_SCHEDULE, matchesTarget, shiftOf, sortDays, type Day, type Schedule, type Shift } from "@/data"
 
 export type Screen = "home" | "manage" | "regular" | "setup" | "confirm" | "done" | "calendar"
 
@@ -102,7 +102,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     // 확인 화면은 항상 설정 화면 다음에 오므로 한 단계 돌아가 수정한다
     editDay: (d) => setState((s) => ({ ...pop(s), focusDay: d })),
     editSaved: () => setState((s) => ({ ...s, draft: s.saved ?? s.draft, stack: [...s.stack, "setup"], via: null })),
-    save: () => setState((s) => ({ ...s, updated: !!s.saved, saved: s.draft, stack: [...s.stack, "done"], via: null })),
+    save: () => {
+      const saved = state.draft
+      // Useberry UT 판별용 해시. Useberry는 화면이 바뀔 때 주소를 비교하므로 완료 화면을 그리기 전에 바꾼다 (뒤로 가기 기록은 늘리지 않는다)
+      history.replaceState(history.state, "", matchesTarget(saved) ? "#ut-done-correct" : "#ut-done-incorrect")
+      setState((s) => ({ ...s, updated: !!s.saved, saved, stack: [...s.stack, "done"], via: null }))
+    },
   }
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>
